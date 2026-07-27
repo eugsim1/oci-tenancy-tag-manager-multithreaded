@@ -12,10 +12,16 @@ subscription in a tenancy.
 > environment before using it against production resources. Oracle and OCI
 > product names and trademarks belong to their respective owners.
 
+> [!CAUTION]
+> OCI Generative AI Agent integration is optional and disabled by default. The
+> CLI works without an agent. Do not enable the privileged agent API until its
+> IAM, network boundary, Vault secret, approval workflow, and test plan have
+> been reviewed.
+
 It provides:
 
 - idempotent creation/reconciliation of defined-tag namespaces and enum tag keys;
-- all-region Compute discovery with OCI Search and full pagination;
+- bounded-concurrent all-region Compute discovery with OCI Search and full pagination;
 - YAML inventory and reviewable server-group files;
 - dry-run planning before mutation;
 - safe apply/update behavior that preserves unrelated tags;
@@ -66,11 +72,16 @@ auditable removal.
 
 ![OCI tag governance SDD flow](docs/diagrams/oci-tag-governance-sdd-flow.svg)
 
+![Optional OCI Generative AI Agent integration](docs/diagrams/oci-optional-agent-integration.svg)
+
 - [Editable architecture diagram](docs/diagrams/oci-tag-governance-architecture.drawio)
 - [PNG architecture preview](docs/diagrams/oci-tag-governance-architecture.png)
 - [Editable SDD flow diagram](docs/diagrams/oci-tag-governance-sdd-flow.drawio)
 - [SVG SDD flow](docs/diagrams/oci-tag-governance-sdd-flow.svg)
 - [Software design description](docs/SDD.md)
+- [Optional OCI Generative AI Agent configuration guide](docs/OCI-AI-AGENTS.md)
+- [Non-production test cases and example OCIDs](docs/TEST-CASES.md)
+- [Oracle / OCI disclaimer](DISCLAIMER.md)
 
 ## Prerequisites
 
@@ -183,7 +194,7 @@ region.
 1. Lists tenancy region subscriptions.
 2. Selects READY regions using `include_regions` and `exclude_regions`.
 3. Creates a regional OCI Search client for each region.
-4. Runs the configured structured query with pagination.
+4. Runs the configured structured query concurrently across regions (with pagination serial within each region).
 5. Deduplicates OCIDs and writes a deterministically sorted YAML inventory.
 
 OCI Search is regional and returns only resources visible to the caller. An
@@ -241,6 +252,11 @@ Required safeguards:
 
 The run is not a cross-region transaction. Some instances may succeed while
 others fail; use the report as the authoritative result.
+
+`safety.parallelism` is the common worker limit for regional discovery,
+independent namespace reconciliation, and instance plan/apply/remove work. It
+does not parallelize dependent OCI pagination or create a tag before its
+namespace exists.
 
 ### `remove`
 

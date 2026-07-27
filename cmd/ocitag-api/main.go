@@ -71,17 +71,18 @@ func (b *backend) Namespaces(
 	ctx context.Context,
 	execute bool,
 ) ([]service.NamespaceAction, error) {
-	return service.EnsureNamespaces(
+	return service.EnsureNamespacesWithParallelism(
 		ctx,
 		b.runtime,
 		b.runtime.TenancyOCID(),
 		b.config.Namespaces,
 		execute,
+		b.config.Safety.Parallelism,
 	)
 }
 
 func (b *backend) Discover(ctx context.Context) (model.Inventory, error) {
-	return service.Discover(ctx, b.runtime, b.runtime, b.config.Discovery)
+	return service.DiscoverWithParallelism(ctx, b.runtime, b.runtime, b.config.Discovery, b.config.Safety.Parallelism)
 }
 
 func (b *backend) Change(

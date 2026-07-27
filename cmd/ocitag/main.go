@@ -98,12 +98,13 @@ func runNamespaces(ctx context.Context, args []string, stdout, stderr io.Writer)
 			return err
 		}
 	}
-	actions, err := service.EnsureNamespaces(
+	actions, err := service.EnsureNamespacesWithParallelism(
 		ctx,
 		runtime,
 		runtime.TenancyOCID(),
 		config.Namespaces,
 		*execute,
+		config.Safety.Parallelism,
 	)
 	for _, action := range actions {
 		fmt.Fprintf(stdout, "%-14s %s\n", action.Action, action.Resource)
@@ -124,7 +125,7 @@ func runDiscover(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	if err != nil {
 		return err
 	}
-	inventory, err := service.Discover(ctx, runtime, runtime, config.Discovery)
+	inventory, err := service.DiscoverWithParallelism(ctx, runtime, runtime, config.Discovery, config.Safety.Parallelism)
 	if err != nil {
 		return err
 	}

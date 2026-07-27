@@ -33,8 +33,8 @@ Out of scope:
 | `model` | Versioned configuration, group, inventory, state, and report types |
 | `files` | Strict YAML decoding, glob resolution, overlap detection, atomic YAML/JSON output |
 | `tags` | Pure clone/set/remove/preserve reconciliation |
-| `service.Discover` | Region selection, Search pagination, OCID deduplication, stable sorting |
-| `service.EnsureNamespaces` | Idempotent namespace/tag-key plan and reconciliation |
+| `service.DiscoverWithParallelism` | Bounded concurrent region selection/search, serial per-region pagination, OCID deduplication, stable sorting |
+| `service.EnsureNamespacesWithParallelism` | Bounded concurrent reconciliation of independent namespaces; namespace creation precedes its tag creation |
 | `service.ApplyGroups` | Fresh reads, guards, reconciliation, dry-run/apply, ETag retries, report aggregation |
 | `oci.Runtime` | Authentication and OCI Identity, Search, and Compute SDK adapters |
 | `ocitag` | Operator CLI and explicit confirmation gates |
@@ -123,7 +123,7 @@ blast radius than applying/removing a tag from selected instances.
 2. Keep subscriptions with status `READY`.
 3. Apply include/exclude filters.
 4. Set the Resource Search client region for each selected region.
-5. Run the structured query using a page size no greater than 1,000.
+5. Run the structured query concurrently across regions, bounded by `safety.parallelism`, using a page size no greater than 1,000.
 6. Follow every `opc-next-page`.
 7. Ignore non-instance results and empty identifiers.
 8. Deduplicate by OCID.
@@ -247,9 +247,10 @@ Recommended production additions:
 
 ## 9. Scalability
 
-Search pages contain at most 1,000 resources. Discovery is sequential by region
-to keep load predictable. Apply uses bounded workers and caches one client per
-region.
+Search pages contain at most 1,000 resources. Discovery, independent namespace
+reconciliation, and apply use bounded workers controlled by
+`safety.parallelism`; pagination remains serial within each region. The runtime
+caches one client per region.
 
 For very large tenancies:
 

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"sync"
 	"testing"
 
 	"example.com/oci-tenancy-tag-manager/internal/model"
@@ -11,6 +12,21 @@ import (
 type fakeRegions struct {
 	items []Region
 	err   error
+}
+
+type blockingSearch struct {
+	started chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (s *blockingSearch) SearchInstances(
+	_ context.Context,
+	_ string, _ string, _ string, _ int,
+) (SearchPage, error) {
+	s.started <- struct{}{}
+	<-s.release
+	return SearchPage{}, nil
 }
 
 func (f fakeRegions) ListRegions(context.Context) ([]Region, error) {
@@ -102,6 +118,27 @@ func TestDiscoverHonorsIncludeAndExclude(t *testing.T) {
 	}
 	if len(inventory.Regions) != 1 || inventory.Regions[0] != "eu-paris-1" {
 		t.Fatalf("unexpected regions: %#v", inventory.Regions)
+	}
+}
+
+func TestDiscoverWithParallelismSearchesRegionsConcurrently(t *testing.T) {
+	search := &blockingSearch{started: make(chan struct{}, 2), release: make(chan struct{})}
+	done := make(chan error, 1)
+	go func() {
+		_, err := DiscoverWithParallelism(
+			context.Background(),
+			fakeRegions{items: []Region{{Name: "eu-paris-1", Status: "READY"}, {Name: "eu-frankfurt-1", Status: "READY"}}},
+			search,
+			model.DiscoveryConfig{Query: "query instance resources", PageSize: 100},
+			2,
+		)
+		done <- err
+	}()
+	<-search.started
+	<-search.started
+	close(search.release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }
 

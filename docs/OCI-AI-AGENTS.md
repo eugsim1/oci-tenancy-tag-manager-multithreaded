@@ -1,5 +1,11 @@
 # OCI Generative AI Agent Integration
 
+> [!IMPORTANT]
+> This integration is optional. `ocitag` does not require OCI Generative AI
+> Agents, and the default `ocitag-api` configuration exposes only read-only
+> operations. Start with the CLI and read-only API; enable privileged agent
+> operations only through a separate, reviewed deployment.
+
 ## Feasibility conclusion
 
 The workflow can be orchestrated with OCI Generative AI agents, with an
@@ -88,6 +94,43 @@ uses `0.0.0.0:8080` behind the gateway.
 
 This mode remains non-mutating even if the model is prompt-injected or chooses
 an unexpected read-only tool sequence.
+
+## Console configuration: exact steps and values
+
+1. In the OCI Console, select a region that supports Generative AI Agents.
+2. Create a VCN/subnet route from the agent tool to the API Gateway/private
+   service. The agent tool requires HTTPS; allow only the required ingress and
+   egress in security lists/NSGs.
+3. Deploy `ocitag-api` with `auth.mode: instance_principal`, leaving
+   `-allow-mutation` **absent**. Required process flags are:
+
+   | Flag | Default | Use |
+   |---|---|---|
+   | `-config` | `config/tagging.yaml` | Absolute/path-mounted runtime config |
+   | `-groups-dir` | `groups` | Directory containing only reviewed group YAML |
+   | `-listen` | `127.0.0.1:8080` | Use a private listener; gateway terminates TLS |
+   | `-allow-mutation` | `false` | Do not set for a read-only agent |
+
+4. Replace `https://REPLACE_WITH_API_GATEWAY_HOST` in
+   `deploy/agent/openapi-read-only.yaml` with the gateway base URL.
+5. Open **Generative AI Agents → Agents**, create/select the agent, then open
+   **Tools → Create tool → Custom tool**. Select **API endpoint calling (agent
+   execution)**.
+6. Import the read-only OpenAPI schema inline or from Object Storage. Configure
+   authentication as required by the gateway; use `None` only when the gateway
+   itself enforces a private network/authentication boundary.
+7. Select the VCN and subnet created in step 2, create the tool, wait for it to
+   become active, and test `/v1/discover` and `/v1/tags/plan` with a reviewed
+   test group.
+8. Add the suggested instructions below and, at the agent endpoint, enable
+   Human in the Loop where available for any workflow that may later request a
+   change.
+
+Oracle requires HTTPS for endpoint-calling tools; its Console supports inline
+or Object Storage OpenAPI import, Vault-backed API-key/basic/bearer secrets,
+and a selected VCN/subnet. It also supports `x-requires-approval` to request a
+human confirmation for a write operation. See the official links in
+`docs/SOURCES.md` before deploying.
 
 ## Privileged setup
 

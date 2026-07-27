@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"example.com/oci-tenancy-tag-manager/internal/model"
@@ -35,6 +36,18 @@ func Discover(
 	searchAPI Searcher,
 	config model.DiscoveryConfig,
 ) (model.Inventory, error) {
+	return DiscoverWithParallelism(ctx, regionsAPI, searchAPI, config, 1)
+}
+
+// DiscoverWithParallelism searches selected regions concurrently. Pagination
+// remains serial within a region because OCI page tokens are ordered.
+func DiscoverWithParallelism(
+	ctx context.Context,
+	regionsAPI RegionLister,
+	searchAPI Searcher,
+	config model.DiscoveryConfig,
+	parallelism int,
+) (model.Inventory, error) {
 	subscriptions, err := regionsAPI.ListRegions(ctx)
 	if err != nil {
 		return model.Inventory{}, fmt.Errorf("list subscribed regions: %w", err)
@@ -44,30 +57,49 @@ func Discover(
 		return model.Inventory{}, err
 	}
 
+	if parallelism < 1 {
+		parallelism = 1
+	}
+	if parallelism > len(regions) {
+		parallelism = len(regions)
+	}
+	type regionResult struct {
+		region    string
+		instances []model.InventoryInstance
+		err       error
+	}
+	jobs := make(chan string)
+	results := make(chan regionResult, len(regions))
+	var workers sync.WaitGroup
+	for range parallelism {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			for region := range jobs {
+				instances, err := discoverRegion(ctx, searchAPI, region, config)
+				results <- regionResult{region: region, instances: instances, err: err}
+			}
+		}()
+	}
+	for _, region := range regions {
+		jobs <- region
+	}
+	close(jobs)
+	workers.Wait()
+	close(results)
+
 	seen := map[string]struct{}{}
 	instances := make([]model.InventoryInstance, 0)
-	for _, region := range regions {
-		page := ""
-		for {
-			result, err := searchAPI.SearchInstances(ctx, region, config.Query, page, config.PageSize)
-			if err != nil {
-				return model.Inventory{}, fmt.Errorf("search region %s: %w", region, err)
+	for result := range results {
+		if result.err != nil {
+			return model.Inventory{}, fmt.Errorf("search region %s: %w", result.region, result.err)
+		}
+		for _, instance := range result.instances {
+			if _, found := seen[instance.OCID]; found {
+				continue
 			}
-			for _, instance := range result.Instances {
-				if instance.OCID == "" {
-					continue
-				}
-				if _, found := seen[instance.OCID]; found {
-					continue
-				}
-				seen[instance.OCID] = struct{}{}
-				instance.Region = region
-				instances = append(instances, instance)
-			}
-			if result.NextPage == "" {
-				break
-			}
-			page = result.NextPage
+			seen[instance.OCID] = struct{}{}
+			instances = append(instances, instance)
 		}
 	}
 
@@ -87,6 +119,34 @@ func Discover(
 		Regions:     regions,
 		Instances:   instances,
 	}, nil
+}
+
+func discoverRegion(
+	ctx context.Context,
+	searchAPI Searcher,
+	region string,
+	config model.DiscoveryConfig,
+) ([]model.InventoryInstance, error) {
+	instances := make([]model.InventoryInstance, 0)
+	page := ""
+	for {
+		result, err := searchAPI.SearchInstances(ctx, region, config.Query, page, config.PageSize)
+		if err != nil {
+			return nil, err
+		}
+		for _, instance := range result.Instances {
+			if instance.OCID == "" {
+				continue
+			}
+			instance.Region = region
+			instances = append(instances, instance)
+		}
+		if result.NextPage == "" {
+			break
+		}
+		page = result.NextPage
+	}
+	return instances, nil
 }
 
 func GroupTemplates(inventory model.Inventory) []model.Group {
