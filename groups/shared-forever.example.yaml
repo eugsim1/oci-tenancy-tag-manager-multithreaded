@@ -1,0 +1,18 @@
+version: 1
+name: shared-forever
+description: Example reviewed group for shared permanent infrastructure
+
+instances:
+  - ocid: ocid1.instance.oc1.eu-frankfurt-1.REPLACE_ME
+    region: eu-frankfurt-1
+    expected_display_name: shared-jump-host
+
+set:
+  defined:
+    ServerGovernance:
+      working_env: shared
+      days_keep: for_ever
+
+remove:
+  freeform:
+    - legacy-retention

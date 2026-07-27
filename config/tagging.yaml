@@ -1,0 +1,48 @@
+version: 1
+
+# Leave empty to read tenancy OCID from the selected OCI SDK authentication provider.
+tenancy_ocid: ""
+
+auth:
+  # config_file is suitable for operator workstations. Use instance_principal
+  # when running ocitag-api on an OCI Compute instance or supported OCI runtime.
+  mode: config_file
+  config_file: ""
+  profile: DEFAULT
+  region: eu-paris-1
+
+tag_namespaces:
+  - name: ServerGovernance
+    description: Controlled governance metadata for Compute instances
+    # Empty means the tenancy root compartment.
+    compartment_ocid: ""
+    tags:
+      - name: working_env
+        description: Workload environment classification
+        enum_values:
+          - prod
+          - preprod
+          - test
+          - dev
+          - shared
+      - name: days_keep
+        description: Approved retention period in days or permanent retention
+        enum_values:
+          - for_ever
+          - "10"
+          - "20"
+          - "50"
+          - "60"
+          - "90"
+
+discovery:
+  query: query instance resources where lifecycleState != 'TERMINATED'
+  # Empty include_regions means every READY region subscription in the tenancy.
+  include_regions: []
+  exclude_regions: []
+  page_size: 1000
+
+safety:
+  parallelism: 4
+  max_instances: 1000
+  conflict_retries: 3

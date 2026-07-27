@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info:
+  title: OCI Compute Tag Governance - Privileged
+  version: 0.1.0
+  description: >
+    Optional privileged OCI Generative AI agent tool. Keep mutation disabled by
+    default. Mutation operations require an exact tenancy confirmation and an
+    approval token supplied by the API tool authentication layer, not by the model.
+servers:
+  - url: https://REPLACE_WITH_API_GATEWAY_HOST
+paths:
+  /v1/namespaces/apply:
+    post:
+      operationId: applyTagNamespaces
+      summary: Create or reconcile configured defined-tag namespaces and enum definitions
+      security:
+        - ApprovalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Confirmation"
+      responses:
+        "200":
+          description: Namespace actions performed
+        "403":
+          description: Mutation is disabled or approval failed
+  /v1/tags/apply:
+    post:
+      operationId: applyComputeTagChanges
+      summary: Apply the tags declared in reviewed server group files
+      security:
+        - ApprovalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovedGroupRequest"
+      responses:
+        "200":
+          description: Per-instance mutation report
+        "403":
+          description: Mutation is disabled or approval failed
+  /v1/tags/remove:
+    post:
+      operationId: removeComputeTagKeys
+      summary: Remove only the selected tag keys from instances in reviewed groups
+      security:
+        - ApprovalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RemoveRequest"
+      responses:
+        "200":
+          description: Per-instance mutation report
+        "403":
+          description: Mutation is disabled or approval failed
+components:
+  securitySchemes:
+    ApprovalToken:
+      type: apiKey
+      in: header
+      name: X-Approval-Token
+      description: >
+        Inject from OCI Vault/tool authentication. Never put this secret in the
+        conversation, prompt, group file, or model-visible tool argument.
+  schemas:
+    Confirmation:
+      type: object
+      additionalProperties: false
+      required: [confirm_tenancy]
+      properties:
+        confirm_tenancy:
+          type: string
+          pattern: "^ocid1\\.tenancy\\."
+    ApprovedGroupRequest:
+      type: object
+      additionalProperties: false
+      required: [group_names, confirm_tenancy]
+      properties:
+        group_names:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            pattern: "^[A-Za-z0-9_.-]+$"
+        confirm_tenancy:
+          type: string
+          pattern: "^ocid1\\.tenancy\\."
+    RemoveRequest:
+      allOf:
+        - $ref: "#/components/schemas/ApprovedGroupRequest"
+        - type: object
+          required: [remove]
+          properties:
+            remove:
+              type: object
+              additionalProperties: false
+              properties:
+                defined:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [namespace, key]
+                    properties:
+                      namespace:
+                        type: string
+                      key:
+                        type: string
+                freeform:
+                  type: array
+                  items:
+                    type: string

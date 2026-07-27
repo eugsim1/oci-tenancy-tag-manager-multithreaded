@@ -1,0 +1,12 @@
+# Replace TagOperators and the compartment scope to match your tenancy.
+# Namespace administration is normally granted only to a small governance group.
+Allow group TagOperators to manage tag-namespaces in tenancy
+
+# OCI Search returns only resources the caller can inspect.
+Allow group TagOperators to inspect instances in tenancy
+
+# INSTANCE_UPDATE is required to apply/update/remove tags on Compute instances.
+Allow group TagOperators to manage instances in tenancy where request.permission = 'INSTANCE_UPDATE'
+
+# To use defined tags, the operator also needs access to the namespace.
+Allow group TagOperators to use tag-namespaces in tenancy

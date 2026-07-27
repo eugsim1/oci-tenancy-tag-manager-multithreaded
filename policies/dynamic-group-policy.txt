@@ -1,0 +1,8 @@
+# Example for ocitag-api running with instance principals.
+# Replace OcitagRunners and narrow the compartment scope whenever practical.
+Allow dynamic-group OcitagRunners to inspect instances in tenancy
+Allow dynamic-group OcitagRunners to manage instances in tenancy where request.permission = 'INSTANCE_UPDATE'
+Allow dynamic-group OcitagRunners to use tag-namespaces in tenancy
+
+# Only include this if the API is responsible for namespace creation/update.
+Allow dynamic-group OcitagRunners to manage tag-namespaces in tenancy

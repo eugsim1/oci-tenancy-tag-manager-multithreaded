@@ -1,0 +1,163 @@
+openapi: 3.0.3
+info:
+  title: OCI Compute Tag Governance - Read Only
+  version: 0.1.0
+  description: >
+    Recommended OCI Generative AI agent tool. It can discover Compute instances,
+    inspect current tags, and prepare deterministic plans. It cannot mutate OCI.
+servers:
+  - url: https://REPLACE_WITH_API_GATEWAY_HOST
+paths:
+  /v1/namespaces/plan:
+    post:
+      operationId: planTagNamespaces
+      summary: Compare configured defined-tag namespaces and enum definitions with OCI
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: Namespace actions that would be required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NamespacePlan"
+  /v1/discover:
+    post:
+      operationId: discoverComputeInstances
+      summary: Discover non-terminated Compute instances in selected tenancy regions
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        "200":
+          description: Tenancy Compute inventory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inventory"
+  /v1/tags/plan:
+    post:
+      operationId: planComputeTagChanges
+      summary: Read current instances and calculate a non-mutating tag plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupRequest"
+      responses:
+        "200":
+          description: Per-instance tag change plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeReport"
+components:
+  schemas:
+    GroupRequest:
+      type: object
+      additionalProperties: false
+      required: [group_names]
+      properties:
+        group_names:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            pattern: "^[A-Za-z0-9_.-]+$"
+    NamespacePlan:
+      type: object
+      required: [execute, actions]
+      properties:
+        execute:
+          type: boolean
+          enum: [false]
+        actions:
+          type: array
+          items:
+            type: object
+            required: [resource, action]
+            properties:
+              resource:
+                type: string
+              action:
+                type: string
+    Inventory:
+      type: object
+      required: [version, generated_at, query, regions, instances]
+      properties:
+        version:
+          type: integer
+        generated_at:
+          type: string
+          format: date-time
+        query:
+          type: string
+        regions:
+          type: array
+          items:
+            type: string
+        instances:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryInstance"
+    InventoryInstance:
+      type: object
+      required: [ocid, region, compartment_ocid]
+      properties:
+        ocid:
+          type: string
+        region:
+          type: string
+        display_name:
+          type: string
+        compartment_ocid:
+          type: string
+        availability_domain:
+          type: string
+        lifecycle_state:
+          type: string
+        defined_tags:
+          type: object
+          additionalProperties: true
+        freeform_tags:
+          type: object
+          additionalProperties:
+            type: string
+    ChangeReport:
+      type: object
+      required: [generated_at, execute, changes]
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        execute:
+          type: boolean
+        changes:
+          type: array
+          items:
+            type: object
+            required: [group, ocid, region, status]
+            properties:
+              group:
+                type: string
+              ocid:
+                type: string
+              region:
+                type: string
+              display_name:
+                type: string
+              status:
+                type: string
+              error:
+                type: string

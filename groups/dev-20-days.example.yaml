@@ -1,0 +1,21 @@
+version: 1
+name: dev-20-days
+description: Example reviewed group for development instances retained for 20 days
+
+instances:
+  - ocid: ocid1.instance.oc1.eu-paris-1.REPLACE_ME
+    region: eu-paris-1
+    expected_display_name: dev-api-01
+
+set:
+  defined:
+    ServerGovernance:
+      working_env: dev
+      days_keep: "20"
+  freeform:
+    migration-wave: wave-1
+
+# Remove only keys listed here. Unrelated tags are always preserved.
+remove:
+  defined: []
+  freeform: []

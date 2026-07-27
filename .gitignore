@@ -1,0 +1,8 @@
+/bin/
+/inventory/
+/reports/
+/groups/*.yaml
+!/groups/*.example.yaml
+.env
+*.pem
+*.key
