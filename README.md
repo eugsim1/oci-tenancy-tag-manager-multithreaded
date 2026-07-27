@@ -4,6 +4,14 @@
 the authenticated principal can see, across every selected READY region
 subscription in a tenancy.
 
+> [!IMPORTANT]
+> **Disclaimer:** This is an independent personal project. It is not an Oracle
+> product and is not affiliated with, sponsored by, supported by, or endorsed
+> by Oracle Corporation. Use it entirely at your own risk. Review the source
+> code, IAM policies, generated plans, and OCI API changes in a non-production
+> environment before using it against production resources. Oracle and OCI
+> product names and trademarks belong to their respective owners.
+
 It provides:
 
 - idempotent creation/reconciliation of defined-tag namespaces and enum tag keys;
