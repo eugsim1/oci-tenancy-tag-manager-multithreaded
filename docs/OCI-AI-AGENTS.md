@@ -150,6 +150,31 @@ exceptional operating mode.
 9. Rotate/disable the token after the approved window.
 10. Monitor every gateway call and archive the result report.
 
+### Idempotent Vault provisioning
+
+The application does not create OCI Vault resources. For the optional privileged
+deployment, use `deploy/agent/ensure-approval-vault.ps1`. It is read-only unless
+you explicitly add `-CreateMissing`; every run first looks up an ACTIVE Vault,
+master encryption key, and secret by exact name. If they already exist, it
+returns the existing secret OCID and **does not create or rotate anything**.
+
+```powershell
+# Inspection only: fails safely if any named resource is missing.
+.\deploy\agent\ensure-approval-vault.ps1 `
+  -CompartmentId ocid1.compartment.oc1..REPLACE_ME
+
+# First setup only: creates missing resources, but reuses all existing ones.
+.\deploy\agent\ensure-approval-vault.ps1 `
+  -CompartmentId ocid1.compartment.oc1..REPLACE_ME `
+  -VaultName ocitag-agent-vault `
+  -KeyName ocitag-agent-key `
+  -SecretName ocitag-approval-token `
+  -CreateMissing
+```
+
+Use a unique resource-name set per environment. If multiple ACTIVE resources
+have the same name, the script stops rather than selecting one unpredictably.
+
 The application compares the token in constant time. The exact tenancy check
 also prevents an approval intended for one tenancy from being replayed against
 another authenticated tenancy.
