@@ -11,29 +11,8 @@ auth:
   profile: DEFAULT
   region: eu-paris-1
 
-tag_namespaces:
-  - name: ServerGovernance
-    description: Controlled governance metadata for Compute instances
-    # Empty means the tenancy root compartment.
-    compartment_ocid: ""
-    tags:
-      - name: working_env
-        description: Workload environment classification
-        enum_values:
-          - prod
-          - preprod
-          - test
-          - dev
-          - shared
-      - name: days_keep
-        description: Approved retention period in days or permanent retention
-        enum_values:
-          - for_ever
-          - "10"
-          - "20"
-          - "50"
-          - "60"
-          - "90"
+# Resolved relative to this file. Do not combine with inline tag_namespaces.
+tag_namespaces_file: namespaces.yaml
 
 discovery:
   query: query instance resources where lifecycleState != 'TERMINATED'

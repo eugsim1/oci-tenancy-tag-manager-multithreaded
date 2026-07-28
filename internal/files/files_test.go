@@ -56,6 +56,61 @@ safety: {}
 	}
 }
 
+func TestLoadConfigLoadsSeparateNamespaceDefinitions(t *testing.T) {
+	directory := t.TempDir()
+	definitionsPath := filepath.Join(directory, "namespaces.yaml")
+	if err := os.WriteFile(definitionsPath, []byte(`version: 1
+tag_namespaces:
+  - name: Governance
+    description: test definitions
+    tags:
+      - name: Environment
+        description: environment
+        enum_values: [Production, Shared]
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(directory, "tagging.yaml")
+	if err := os.WriteFile(configPath, []byte(`version: 1
+auth: {mode: config_file}
+tag_namespaces_file: namespaces.yaml
+discovery: {}
+safety: {}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	config, err := LoadConfig(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(config.Namespaces) != 1 || config.Namespaces[0].Name != "Governance" {
+		t.Fatalf("unexpected namespace definitions: %#v", config.Namespaces)
+	}
+}
+
+func TestLoadConfigRejectsInlineAndSeparateNamespaces(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tagging.yaml")
+	data := []byte(`version: 1
+auth: {mode: config_file}
+tag_namespaces_file: namespaces.yaml
+tag_namespaces:
+  - name: Inline
+    description: inline definition
+    tags:
+      - name: Key
+        description: key
+        enum_values: [value]
+discovery: {}
+safety: {}
+`)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadConfig(path); err == nil {
+		t.Fatal("expected inline/file conflict error")
+	}
+}
+
 func TestWriteJSONCreatesParentDirectory(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "nested", "report.json")
 	if err := WriteJSON(path, map[string]string{"ok": "yes"}); err != nil {

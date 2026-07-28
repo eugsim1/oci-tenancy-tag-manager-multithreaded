@@ -8,12 +8,13 @@ import (
 const ConfigVersion = 1
 
 type Config struct {
-	Version     int             `yaml:"version" json:"version"`
-	TenancyOCID string          `yaml:"tenancy_ocid,omitempty" json:"tenancy_ocid,omitempty"`
-	Auth        AuthConfig      `yaml:"auth" json:"auth"`
-	Namespaces  []NamespaceSpec `yaml:"tag_namespaces" json:"tag_namespaces"`
-	Discovery   DiscoveryConfig `yaml:"discovery" json:"discovery"`
-	Safety      SafetyConfig    `yaml:"safety" json:"safety"`
+	Version        int             `yaml:"version" json:"version"`
+	TenancyOCID    string          `yaml:"tenancy_ocid,omitempty" json:"tenancy_ocid,omitempty"`
+	Auth           AuthConfig      `yaml:"auth" json:"auth"`
+	Namespaces     []NamespaceSpec `yaml:"tag_namespaces" json:"tag_namespaces"`
+	NamespacesFile string          `yaml:"tag_namespaces_file,omitempty" json:"tag_namespaces_file,omitempty"`
+	Discovery      DiscoveryConfig `yaml:"discovery" json:"discovery"`
+	Safety         SafetyConfig    `yaml:"safety" json:"safety"`
 }
 
 type AuthConfig struct {

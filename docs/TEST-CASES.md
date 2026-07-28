@@ -23,8 +23,10 @@ instances:
 set:
   defined:
     ServerGovernance:
-      working_env: dev
-      days_keep: "20"
+      Region: Jeddah
+      Environment: Non-Production
+      Application: DigitalPlatform
+      Database: PostgreSQL
   freeform:
     test-case: offline-validation
 ```

@@ -36,16 +36,22 @@ are placeholders, and all mutation paths require explicit acknowledgement.
 
 ## Recommendation: defined tags
 
-Use one defined-tag namespace named `ServerGovernance` with two tag keys:
+The delivered [namespace definitions file](config/namespaces.yaml) uses the
+defined-tag namespace `ServerGovernance` with these enum-backed tag keys:
 
 | Namespace | Tag key | Allowed values |
 |---|---|---|
-| `ServerGovernance` | `working_env` | `prod`, `preprod`, `test`, `dev`, `shared` |
-| `ServerGovernance` | `days_keep` | `for_ever`, `10`, `20`, `50`, `60`, `90` |
+| `ServerGovernance` | `Region` | `Jeddah`, `Riyadh` |
+| `ServerGovernance` | `Environment` | `Non-Production`, `Production`, `Shared` |
+| `ServerGovernance` | `Application` | `CRM`, `Corebanking`, `DigitalPlatform`, `DataManagement`, `Networking`, `Devops`, `Security` |
+| `ServerGovernance` | `Database` | `PostgreSQL`, `Exadata` |
 
 An OCI namespace is a container for tag keys; values do not belong directly to
-the namespace. The supplied [configuration](config/tagging.yaml) models this
-correctly and supports additional namespaces if needed.
+the namespace. The main [configuration](config/tagging.yaml) loads the separate
+definitions file through `tag_namespaces_file: namespaces.yaml`, resolved
+relative to the main config. The definition file must contain `version: 1` and
+`tag_namespaces:`. Inline `tag_namespaces` remain supported, but cannot be
+combined with `tag_namespaces_file`.
 
 Defined tags are the better choice here because OCI supports predefined enum
 values, IAM controls at the namespace level, tag defaults, and consistent
@@ -53,9 +59,8 @@ reporting. Oracle describes free-form tags as limited and recommends them mainly
 for trying tagging or ad-hoc use. Keep free-form tags for temporary metadata such
 as `migration-wave=wave-1`, not for governed environment or retention values.
 
-`days_keep` is metadata only. It does not delete or retain anything by itself.
-Any future cleanup automation should separately evaluate this tag, exclusions,
-dependencies, backups, and an approval policy.
+These tags are metadata only. They do not enact retention, cleanup, or changes
+to any resource by themselves.
 
 ## Architecture
 
@@ -268,7 +273,7 @@ For a dry run, add explicit removals to a group and run `plan`:
 remove:
   defined:
     - namespace: ServerGovernance
-      key: days_keep
+      key: Database
   freeform:
     - legacy-retention
 ```
@@ -279,8 +284,8 @@ For execution without editing group intent, select the instance groups and keys:
 ./bin/ocitag remove \
   --config config/tagging.yaml \
   --groups "groups/dev.yaml" \
-  --defined ServerGovernance.working_env \
-  --defined ServerGovernance.days_keep \
+  --defined ServerGovernance.Environment \
+  --defined ServerGovernance.Database \
   --freeform migration-wave \
   --report reports/remove.json \
   --execute \
@@ -306,8 +311,10 @@ instances:
 set:
   defined:
     ServerGovernance:
-      working_env: dev
-      days_keep: "20"
+      Region: Jeddah
+      Environment: Non-Production
+      Application: DigitalPlatform
+      Database: PostgreSQL
   freeform:
     migration-wave: wave-1
 
@@ -470,7 +477,7 @@ policies/                IAM policy starting points
   namespace, wait until definitions are ACTIVE before a large tagging run if OCI
   returns a transient validation error.
 - Apply is best-effort across instances, not atomic.
-- `days_keep` does not implement cleanup.
+- Defined-tag values are governance metadata; they do not by themselves enact cleanup.
 - Reports contain tag metadata. Store them as operational records and avoid
   putting confidential information in tags, descriptions, or friendly names.
 

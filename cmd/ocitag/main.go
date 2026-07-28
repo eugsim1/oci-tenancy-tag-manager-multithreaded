@@ -17,7 +17,7 @@ import (
 	"example.com/oci-tenancy-tag-manager/internal/service"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 func main() {
 	if err := run(context.Background(), os.Args[1:], os.Stdout, os.Stderr); err != nil {

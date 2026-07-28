@@ -1,0 +1,19 @@
+version: 1
+
+tag_namespaces:
+  - name: ServerGovernance
+    description: Controlled governance metadata for Compute instances
+    compartment_ocid: ""
+    tags:
+      - name: Region
+        description: Primary business region for the workload
+        enum_values: [Jeddah, Riyadh]
+      - name: Environment
+        description: Deployment environment classification
+        enum_values: [Non-Production, Production, Shared]
+      - name: Application
+        description: Primary application or platform ownership
+        enum_values: [CRM, Corebanking, DigitalPlatform, DataManagement, Networking, Devops, Security]
+      - name: Database
+        description: Primary database technology used by the workload
+        enum_values: [PostgreSQL, Exadata]

@@ -10,8 +10,10 @@ instances:
 set:
   defined:
     ServerGovernance:
-      working_env: shared
-      days_keep: for_ever
+      Region: Riyadh
+      Environment: Shared
+      Application: Networking
+      Database: Exadata
 
 remove:
   freeform:

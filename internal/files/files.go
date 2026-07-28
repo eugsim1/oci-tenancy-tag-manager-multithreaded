@@ -17,6 +17,26 @@ func LoadConfig(path string) (model.Config, error) {
 	if err := decodeYAML(path, &config); err != nil {
 		return config, err
 	}
+	if config.NamespacesFile != "" {
+		if len(config.Namespaces) != 0 {
+			return config, fmt.Errorf("%s: use either tag_namespaces or tag_namespaces_file, not both", path)
+		}
+		namespacePath := config.NamespacesFile
+		if !filepath.IsAbs(namespacePath) {
+			namespacePath = filepath.Join(filepath.Dir(path), namespacePath)
+		}
+		var definitions struct {
+			Version    int                   `yaml:"version"`
+			Namespaces []model.NamespaceSpec `yaml:"tag_namespaces"`
+		}
+		if err := decodeYAML(namespacePath, &definitions); err != nil {
+			return config, err
+		}
+		if definitions.Version != 1 {
+			return config, fmt.Errorf("%s: unsupported namespace definitions version %d; expected 1", namespacePath, definitions.Version)
+		}
+		config.Namespaces = definitions.Namespaces
+	}
 	config.SetDefaults()
 	if err := config.Validate(); err != nil {
 		return config, fmt.Errorf("%s: %w", path, err)
