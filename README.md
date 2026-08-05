@@ -450,6 +450,9 @@ plan is in [SDD.md](docs/SDD.md).
 
 ## Project layout
 
+See [CODE-DIRECTORY.md](CODE-DIRECTORY.md) for the complete current file tree,
+directory responsibilities, and execution flow.
+
 ```text
 cmd/ocitag/              CLI
 cmd/ocitag-api/          agent tool HTTP server
